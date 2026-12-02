@@ -19,6 +19,8 @@ jobs:
           test -n "$S" || (echo 'settings.gradle not found' && exit 1)
           D=$(dirname "$S")
           echo "PROJECT_DIR=$D" >> "$GITHUB_ENV"
+          # Remove legacy Kotlin split artifacts that duplicate classes in kotlin-stdlib.
+          sed -i "/^dependencies {/i configurations.configureEach {\\n    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'\\n    exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'\\n}\\n" "$D/app/build.gradle"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
