@@ -1,0 +1,51 @@
+name: Сборка APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Собрать архив исходников
+        run: |
+          cat source_parts/part_*.txt | base64 --decode > PlayerokNotify_Source.zip
+          mkdir -p _src
+          unzip -q -o PlayerokNotify_Source.zip -d _src
+          S=$(find _src -name settings.gradle | head -n 1)
+          test -n "$S" || (echo 'settings.gradle not found' && exit 1)
+          D=$(dirname "$S")
+          echo "PROJECT_DIR=$D" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Восстановить ключ подписи
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: |
+          test -n "$SIGNING_PASSPHRASE" || (echo 'Add Actions secret SIGNING_PASSPHRASE' && exit 1)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$PROJECT_DIR/signing/release.jks.enc" -out "$PROJECT_DIR/signing/release.jks" -pass env:SIGNING_PASSPHRASE
+      - name: Собрать APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          SIGNING_PASSPHRASE: ${{ secrets.SIGNING_PASSPHRASE }}
+        run: >
+          gradle --no-daemon assembleRelease
+          -PversionCode=${{ github.run_number }}
+          -PversionName=1.${{ github.run_number }}
+          -PrepoSlug=${{ github.repository }}
+      - name: Выложить в Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Playerok Notify 1.${{ github.run_number }}
+          body: Сборка №${{ github.run_number }}. Скачай playerok-notify.apk.
+          files: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/playerok-notify.apk
