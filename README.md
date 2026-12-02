@@ -1,3 +1,18 @@
-Playerok Notify — Android app source and GitHub Actions build.
+# Playerok Notify
 
-See the repository workflow and project archive for build instructions.
+Android-приложение для уведомлений Playerok. Исходники собираются GitHub Actions, готовый APK публикуется в Releases.
+
+## Один обязательный шаг перед первой сборкой
+
+В репозитории открой **Settings → Secrets and variables → Actions → New repository secret** и добавь:
+
+- **Name:** `SIGNING_PASSPHRASE`
+- **Secret:** значение из файла `Playeroker_SIGNING_SECRET.txt`, который я передал отдельно в чате.
+
+Не публикуй этот пароль и не загружай `signing/release.jks` (расшифрованный ключ) в репозиторий. В репозитории хранится только зашифрованный файл `signing/release.jks.enc`. Не удаляй его: он нужен для всех следующих обновлений APK.
+
+После добавления секрета открой **Actions → Сборка APK → Run workflow**. Готовый `playerok-notify.apk` появится в **Releases**. Новые коммиты в main также запускают сборку автоматически.
+
+## Уведомления
+
+Приложение открывает Playerok во встроенном WebView, вход выполняется обычным способом на сайте. Приложение пытается распознавать сообщения и события сделок по сетевым данным сайта. Официальный API здесь не используется; если Playerok изменит формат ответов, распознавание может потребовать обновления.
